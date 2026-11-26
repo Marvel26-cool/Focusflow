@@ -1,0 +1,179 @@
+{% extends 'tracker/base.html' %}
+{% load tracker_extras %}
+
+{% block title %}{% if alarm %}Edit Alarm{% else %}New Alarm{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="card-title mb-4 text-center">
+                        {% if alarm %}
+                            <i class="fas fa-edit text-primary me-2"></i>Edit Alarm
+                        {% else %}
+                            <i class="fas fa-bell text-primary me-2"></i>New Alarm
+                        {% endif %}
+                    </h2>
+
+                    <form method="post" class="alarm-form">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label for="id_name" class="form-label">Alarm Name</label>
+                            <input type="text" name="name" id="id_name" class="form-control form-select-lg" 
+                                   value="{{ alarm.title|default:'' }}" required
+                                   placeholder="Enter alarm name">
+                        </div>
+
+                        <!-- DATE AND REPEAT -->
+                        <div class="row mb-4">
+                            <div class="col-md-6" id="date-container">
+                                <label for="id_date" class="form-label">Date <span class="text-muted" style="font-size:0.8rem;">(Optional)</span></label>
+                                <input type="date" name="date" id="id_date" class="form-control form-select-lg" 
+                                       value="{% if alarm.date %}{{ alarm.date|date:'Y-m-d' }}{% endif %}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_repeat" class="form-label">Repeat</label>
+                                <select name="repeat" id="id_repeat" class="form-select form-select-lg">
+                                    <option value="once" {% if alarm.repeat == 'once' %}selected{% endif %}>Once</option>
+                                    <option value="daily" {% if alarm.repeat == 'daily' %}selected{% endif %}>Daily</option>
+                                    <option value="weekly" {% if alarm.repeat == 'weekly' %}selected{% endif %}>Weekly</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Time</label>
+                            <div class="time-inputs">
+                                <div class="time-display mb-3">
+                                    <div class="selected-time">
+                                        <span class="time-value">--:--</span>
+                                        <span class="time-period">AM</span>
+                                    </div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col">
+                                        <select name="hour" id="id_hour" class="form-select form-select-lg" required>
+                                            <option value="" disabled selected>Hour</option>
+                                            {% for h in "1,2,3,4,5,6,7,8,9,10,11,12"|time_options %}
+                                                <option value="{{ h }}" {% if alarm.hour|add:0 == h|add:0 or alarm.hour|add:12 == h|add:0 or alarm.hour == h|add:12 %}selected{% endif %}>{{ h }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-auto">
+                                        <span class="time-separator">:</span>
+                                    </div>
+                                    <div class="col">
+                                        <select name="minute" id="id_minute" class="form-select form-select-lg" required>
+                                            <option value="" disabled selected>Minute</option>
+                                            {% for m in "00,05,10,15,20,25,30,35,40,45,50,55"|time_options %}
+                                                <option value="{{ m }}" {% if alarm.minute == m %}selected{% endif %}>{{ m }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col">
+                                        <select name="period" id="id_period" class="form-select form-select-lg" required>
+                                            <option value="AM" {% if alarm.hour < 12 %}selected{% endif %}>AM</option>
+                                            <option value="PM" {% if alarm.hour >= 12 %}selected{% endif %}>PM</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <a href="{% url 'alarm_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Back
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                {% if alarm %}
+                                    <i class="fas fa-save me-2"></i>Save Changes
+                                {% else %}
+                                    <i class="fas fa-plus me-2"></i>Create Alarm
+                                {% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card { border: none; border-radius: 15px; background: #ffffff; }
+.card-title { color: #2d3748; font-weight: 600; }
+.form-label { color: #4a5568; font-weight: 500; margin-bottom: 0.5rem; }
+.form-control, .form-select { border: 2px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; transition: all 0.3s ease; }
+.form-control:focus, .form-select:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+.time-inputs { background: #f8fafc; padding: 1.5rem; border-radius: 12px; }
+.time-display { text-align: center; padding: 1rem; background: white; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: all 0.2s ease; }
+.selected-time { font-size: 2rem; font-weight: 600; color: #2d3748; }
+.time-period { font-size: 1.2rem; color: #4a5568; margin-left: 0.5rem; }
+.time-separator { display: flex; align-items: center; font-size: 1.5rem; font-weight: 600; color: #4a5568; }
+.btn-primary { background: linear-gradient(135deg, #6366f1, #4f46e5); border: none; padding: 0.75rem 1.5rem; font-weight: 500; transition: all 0.3s ease; }
+.btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #4338ca); transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.2); }
+.btn-outline-secondary { border: 2px solid #e2e8f0; color: #4a5568; font-weight: 500; transition: all 0.3s ease; }
+.btn-outline-secondary:hover { background: #f8fafc; border-color: #cbd5e0; color: #2d3748; }
+</style>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const hourSelect = document.getElementById('id_hour');
+    const minuteSelect = document.getElementById('id_minute');
+    const periodSelect = document.getElementById('id_period');
+    const timeDisplay = document.querySelector('.time-value');
+    const timePeriod = document.querySelector('.time-period');
+    const timeDisplayContainer = document.querySelector('.time-display');
+
+    // Date & Repeat Logic (Just hides the field if Daily is chosen)
+    const repeatSelect = document.getElementById('id_repeat');
+    const dateContainer = document.getElementById('date-container');
+
+    function toggleDateField() {
+        if (repeatSelect.value === 'daily') {
+            dateContainer.style.display = 'none';
+        } else {
+            dateContainer.style.display = 'block';
+        }
+    }
+
+    repeatSelect.addEventListener('change', toggleDateField);
+    toggleDateField(); // Run on page load
+
+    // Time display logic
+    function updateTimeDisplay() {
+        const hour = hourSelect.value;
+        const minute = minuteSelect.value;
+        const period = periodSelect.value;
+        
+        if (hour && minute && period) {
+            timeDisplay.textContent = `${hour}:${minute}`;
+            timePeriod.textContent = period;
+            timeDisplayContainer.style.transform = 'scale(1.05)';
+            setTimeout(() => { timeDisplayContainer.style.transform = 'scale(1)'; }, 200);
+        }
+    }
+
+    if (!hourSelect.querySelector('option[selected]')) {
+        const now = new Date();
+        let hours = now.getHours();
+        const minutes = Math.round(now.getMinutes() / 5) * 5;
+        const period = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        hourSelect.value = hours.toString();
+        minuteSelect.value = minutes.toString().padStart(2, '0');
+        periodSelect.value = period;
+    }
+    
+    hourSelect.addEventListener('change', updateTimeDisplay);
+    minuteSelect.addEventListener('change', updateTimeDisplay);
+    periodSelect.addEventListener('change', updateTimeDisplay);
+    updateTimeDisplay();
+});
+</script>
+{% endblock %}
+{% endblock %}
