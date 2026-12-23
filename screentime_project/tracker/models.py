@@ -1,4 +1,4 @@
-# screentime_project/tracker/models.py
+﻿# screentime_project/tracker/models.py
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -149,7 +149,17 @@ class TrackedApp(models.Model):
     name = models.CharField(max_length=100, help_text="e.g., Instagram, YouTube")
     daily_limit_minutes = models.IntegerField(default=0, help_text="Set to 0 for no limit")
     is_blocked = models.BooleanField(default=False)
+    executable = models.CharField(max_length=100, blank=True, help_text="e.g., WhatsApp.exe")
+    block_expires_at = models.DateTimeField(null=True, blank=True)
+
+    def is_currently_blocked(self):
+        if not self.is_blocked:
+            return False
+        if self.block_expires_at and self.block_expires_at < timezone.now():
+            return False
+        return True
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.user.username} - {self.name}"
+
