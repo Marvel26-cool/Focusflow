@@ -1,12 +1,14 @@
-from django.shortcuts import render, redirect, get_object_or_404
+﻿from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.utils import timezone
 from django.contrib import messages
 from django.db.models import Sum
-from .models import ScreenTimeEntry, Stopwatch, Alarm, Note, MusicPlayer, UserProfile, Song
+from .models import ScreenTimeEntry, Stopwatch, Alarm, Note, MusicPlayer, UserProfile, Song, TrackedApp
 from .forms import ScreenTimeForm, UserRegistrationForm, UserProfileForm
 from rest_framework import generics
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from .serializers import ScreenTimeEntrySerializer
 import logging
 from django.views.decorators.http import require_POST
@@ -506,3 +508,72 @@ def check_due_alarms(request):
                 due_alarms.append({'id': alarm.id, 'title': alarm.title})
 
     return JsonResponse({'due_alarms': due_alarms})
+
+# ==========================================
+# APP BLOCKING API
+# ==========================================
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def block_apps(request):
+    if request.method == 'POST':
+        data = request.data
+        executable = (data.get('executable') or '').strip()
+        display_name = (data.get('display_name') or data.get('name') or executable).strip()
+        minutes = int(data.get('minutes') or 0)
+
+        if not executable:
+            return JsonResponse({'error': 'executable required'}, status=400)
+
+        expires = timezone.now() + timedelta(minutes=minutes) if minutes > 0 else None
+
+        obj, _created = TrackedApp.objects.update_or_create(
+            user=request.user,
+            name=display_name,
+            defaults={
+                'executable': executable,
+                'is_blocked': True,
+                'block_expires_at': expires,
+            }
+        )
+        return JsonResponse({
+            'id': obj.id,
+            'name': obj.name,
+            'executable': obj.executable,
+            'is_blocked': obj.is_blocked,
+            'block_expires_at': obj.block_expires_at.isoformat() if obj.block_expires_at else None,
+        })
+
+    rules = TrackedApp.objects.filter(user=request.user, is_blocked=True)
+    return JsonResponse({
+        'rules': [
+            {
+                'id': r.id,
+                'name': r.name,
+                'executable': r.executable,
+                'active': r.is_currently_blocked(),
+                'block_expires_at': r.block_expires_at.isoformat() if r.block_expires_at else None,
+            } for r in rules
+        ]
+    })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def active_block_rules(request):
+    rules = TrackedApp.objects.filter(user=request.user, is_blocked=True)
+    active = [r for r in rules if r.is_currently_blocked()]
+    return JsonResponse({
+        'rules': [
+            {'name': r.name, 'executable': r.executable}
+            for r in active
+        ]
+    })
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def unblock_app(request, pk):
+    TrackedApp.objects.filter(user=request.user, pk=pk).update(
+        is_blocked=False, block_expires_at=None
+    )
+    return JsonResponse({'status': 'unblocked'})

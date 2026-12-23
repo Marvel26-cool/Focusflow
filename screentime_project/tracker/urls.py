@@ -1,4 +1,4 @@
-from django.urls import path
+﻿from django.urls import path
 from . import views
 from . import admin_views
 from django.contrib.auth.views import LoginView, LogoutView
@@ -57,4 +57,9 @@ urlpatterns = [
     path('admin/users/', admin_views.user_management, name='user_management'),
     path('admin/users/<int:user_id>/', admin_views.user_detail, name='user_detail'),
     path('admin/statistics/', admin_views.admin_statistics, name='admin_statistics'),
+
+    # App Blocking API
+    path('api/block-apps/', views.block_apps, name='block_apps'),
+    path('api/block-apps/active/', views.active_block_rules, name='active_block_rules'),
+    path('api/block-apps/<int:pk>/unblock/', views.unblock_app, name='unblock_app'),
 ]
